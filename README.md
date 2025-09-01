@@ -36,10 +36,15 @@ A VSCode extension that uses AI to not only help you write code but to **instant
         *   Receive code snippets from the extension.
         *   **Orchestrate AI Calls:** Decide whether to call the AI for a fix, an explanation, or a completion.
         *   **Prompt Engineering:** Craft sophisticated prompts for the LLM like: *"The following code has a [VULNERABILITY_NAME] vulnerability. Explain it to a developer in simple terms and provide a secure code fix in [LANGUAGE]."*
-    *   **Manage API Keys:** Securely handle keys for OpenAI/Anthropic.
+    *   **Manage API Keys:** Securely handle keys for OpenRouter.
 
 **3. The AI Services**
-*   **OpenAI GPT-4 API** or **Anthropic Claude API**: For all natural language understanding, explanation, and code generation tasks.
+*   **OpenRouter API**: For all natural language understanding, explanation, and code generation tasks.
+    **Models to consider for programming tasks:**
+    *   deepseek/deepseek-chat-v3.1
+    *   x-ai/grok-code-fast-1
+    *   qwen/qwen3-coder
+    *   z-ai/glm-4.5-air
 
 **4. DevOps & Packaging**
 *   **CI/CD:** GitHub Actions to automatically test and release new versions of the VSCode extension.
