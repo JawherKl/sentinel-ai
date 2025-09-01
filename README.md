@@ -45,11 +45,3 @@ A VSCode extension that uses AI to not only help you write code but to **instant
 *   **CI/CD:** GitHub Actions to automatically test and release new versions of the VSCode extension.
 *   **Packaging:** The backend can be distributed as a Docker container.
 *   **Configuration:** Allow users to point the extension to their own self-hosted backend..
-
----
-
-### Why This Project
-
-1.  **Solves a Real Business Problem:** Security breaches are costly. You're building a tool that directly prevents them and saves companies money.
-2.  **Demonstrates Elite-Level Synthesis:** You're not just using an API; you're connecting **IDE tooling, AI reasoning, security expertise, and DevOps practices** into a single, seamless product.
-3.  **Showcases "Platform Thinking":** It's not a one-trick pony. It's an extensible platform. You could later add rules for other vulnerabilities, support more languages, etc.
