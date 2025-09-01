@@ -2,7 +2,7 @@
 ### The AI-Powered Security Assistant for Developers.
 
 ## **Core Concept:** 
-A VSCode extension that uses AI to not only help you write code but to **instantly review it for security vulnerabilities** as you write it, directly in your IDE. It shifts security "left" all the way to the moment of creation.
+A VSCode extension and CLI tools that uses AI to not only help you write code but to **instantly review it for security vulnerabilities** as you write it, directly in your IDE. It shifts security "left" all the way to the moment of creation.
 
 ---
 
