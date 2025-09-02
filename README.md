@@ -21,7 +21,7 @@
 
 - **🔒 Real-time Security Scanning**: Detect vulnerabilities as you code
 - **🤖 AI-Powered Explanations**: Get detailed explanations and fixes for security issues
-- **🔄 Multi-Model Support**: Choose from top AI models optimized for code analysis
+- **🔄 Multi-Model Support**: Choose from top AI models optimised for code analysis
 - **💬 Interactive Chat Interface**: Query the AI about security findings
 - **🚀 High Performance**: Built with Go for fast, efficient processing
 - **🔧 Extensible Architecture**: Easy to add new security rules and AI models
@@ -81,7 +81,7 @@
 
 ## 📡 API Usage
 
-### Analyze Code for Security Vulnerabilities
+### Analyse Code for Security Vulnerabilities
 
 ```bash
 curl -X POST "http://localhost:8080/analyze?pretty=true" \
