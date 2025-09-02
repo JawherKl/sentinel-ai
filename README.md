@@ -1,63 +1,211 @@
-# Sentinel AI 
-### The AI-Powered Security Assistant for Developers.
+# 🔍 Sentinel AI
 
-## **Core Concept:** 
-A VSCode extension and CLI tools that uses AI to not only help you write code but to **instantly review it for security vulnerabilities** as you write it, directly in your IDE. It shifts security "left" all the way to the moment of creation.
+### The AI-Powered Security Assistant for Developers
+
+**Sentinel AI** is a cutting-edge development tool that integrates AI-powered security scanning directly into your workflow. It not only helps you write code but instantly reviews it for security vulnerabilities as you write, shifting security "left" to the moment of creation.
+
+[![Go Version](https://img.shields.io/badge/Go-1.21%2B-blue.svg)](https://golang.org/)
+[![Gin Framework](https://img.shields.io/badge/Gin-Framework-green.svg)](https://gin-gonic.com/)
+[![OpenRouter AI](https://img.shields.io/badge/OpenRouter-AI-black.svg)](https://openrouter.ai/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ---
 
-## Architecture & How The Ideas Merge
+## ✨ Features
 
+- **🔒 Real-time Security Scanning**: Detect vulnerabilities as you code
+- **🤖 AI-Powered Explanations**: Get detailed explanations and fixes for security issues
+- **🔄 Multi-Model Support**: Choose from top AI models optimized for code analysis
+- **💬 Interactive Chat Interface**: Query the AI about security findings
+- **🚀 High Performance**: Built with Go for fast, efficient processing
+- **🔧 Extensible Architecture**: Easy to add new security rules and AI models
 
-| Feature | Role in "Sentinel AI" | Value Add |
+## 🏗️ Architecture Overview
+
+| Component | Role | Value |
 | :--- | :--- | :--- |
-| **LLM Dev Assistant** | **The "Assistant" Core.** Provides the code completion, refactoring, and doc generation. This is the user-friendly, productive face of the extension. | Makes the tool desirable and useful for everyday coding, ensuring developers *want* to use it. |
-| **API Security Scanner** | **The "Security" Core.** Provides the rules, checks, and scanning logic for APIs (REST/GraphQL). This is the rigorous, rule-based engine. | Provides the deep, trusted security value that makes the tool essential for engineering teams. |
-| **Code Helper Chat** | **The "Bridge".** The chat interface becomes the way users **interrogate and understand** the security findings. It explains the "what" and "why" behind vulnerabilities. | Solves the biggest problem with traditional linters: cryptic error messages. It educates the developer. |
+| **LLM Dev Assistant** | The "Assistant" Core - Provides code completion, refactoring, and documentation generation | Makes the tool desirable for everyday coding |
+| **API Security Scanner** | The "Security" Core - Provides rules and scanning logic for APIs (REST/GraphQL) | Delivers trusted security value for engineering teams |
+| **Code Helper Chat** | The "Bridge" - Allows users to interrogate and understand security findings | Solves cryptic error messages and educates developers |
 
----
+## 🛠️ Technical Stack
 
-## Technical Stack & Implementation Plan
+### Backend API (The Brain)
+- **Language**: Go 1.21+
+- **Framework**: Gin Web Framework
+- **AI Integration**: OpenRouter API
+- **Security Scanner**: Custom regex-based rules with AST parsing support
 
-**1. The VSCode Extension (The Client)**
-*   **Language:** TypeScript
-*   **Framework:** VSCode Extension API
-*   **Responsibilities:**
-    *   Provide the UI (chat panel, hover tips, inline warnings).
-    *   Analyze the active text document for patterns.
-    *   Communicate with the backend service via API calls.
+### Supported AI Models
+- `deepseek` → `deepseek/deepseek-chat-v3.1` (Default)
+- `grok` → `x-ai/grok-code-fast-1`
+- `qwen` → `qwen/qwen3-coder`
+- `glm` → `z-ai/glm-4.5-air`
 
-**2. The Backend API (The Brain)**
-*   **Language:** Go (great for CLI tools; a strong choice if you want to focus on the security scanner part).
-*   **Framework:** Gin (Go).
-*   **Responsibilities:**
-    *   **Security Scanner Engine:** Run static analysis rules (e.g., using regex patterns, AST parsing) to find.
-    *   **AI Integration Layer:**
-        *   Receive code snippets from the extension.
-        *   **Orchestrate AI Calls:** Decide whether to call the AI for a fix, an explanation, or a completion.
-        *   **Prompt Engineering:** Craft sophisticated prompts for the LLM like: *"The following code has a [VULNERABILITY_NAME] vulnerability. Explain it to a developer in simple terms and provide a secure code fix in [LANGUAGE]."*
-    *   **Manage API Keys:** Securely handle keys for OpenRouter.
+## 🚀 Quick Start
 
-**3. The AI Services**
-*   **OpenRouter API**: For all natural language understanding, explanation, and code generation tasks.
-    **Models to consider for programming tasks:**
-    *   deepseek/deepseek-chat-v3.1
-    *   x-ai/grok-code-fast-1
-    *   qwen/qwen3-coder
-    *   z-ai/glm-4.5-air
+### Prerequisites
+- Go 1.21 or later
+- OpenRouter API account ([Sign up here](https://openrouter.ai/))
 
-**4. DevOps & Packaging**
-*   **CI/CD:** GitHub Actions to automatically test and release new versions of the VSCode extension.
-*   **Packaging:** The backend can be distributed as a Docker container.
-*   **Configuration:** Allow users to point the extension to their own self-hosted backend..
+### Installation
 
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/JawherKl/sentinel-ai.git
+   cd sentinel-ai/backend
+   ```
+
+2. **Set up environment variables**
+   ```bash
+   export OPENROUTER_API_KEY='your-api-key-here'
+   export OPENROUTER_MODEL='deepseek'  # Optional: deepseek, grok, qwen, glm
+   ```
+
+3. **Install dependencies and run**
+   ```bash
+   go mod download
+   go run ./cmd/server
+   ```
+
+4. **Verify the server is running**
+   ```bash
+   curl http://localhost:8080/health?pretty=true
+   ```
+
+## 📡 API Usage
+
+### Analyze Code for Security Vulnerabilities
 
 ```bash
-curl -X POST http://localhost:3080/analyze \
+curl -X POST "http://localhost:8080/analyze?pretty=true" \
   -H "Content-Type: application/json" \
   -d '{
     "code": "app.post(\"/user\", (req, res) => {\n  const userData = req.body;\n  db.users.save(userData);\n});",
     "language": "javascript",
-    "file_path": "app.js"
+    "file_path": "app.js",
+    "model": "grok"
   }'
+```
+
+### Example Response
+```json
+{
+    "vulnerabilities": [
+        {
+            "line": 2,
+            "column": 8,
+            "rule_id": "MASS_ASSIGNMENT_JS",
+            "title": "Potential Mass Assignment",
+            "description": "Incoming request body is assigned directly to a variable without validation.",
+            "severity": "high"
+        }
+    ],
+    "explanation": "This code demonstrates a mass assignment vulnerability...",
+    "model_used": "grok"
+}
+```
+
+### Available Endpoints
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/health` | GET | Check server status and AI connection |
+| `/models` | GET | List available AI models |
+| `/analyze` | POST | Analyze code for security vulnerabilities |
+
+## 🎯 Supported Vulnerabilities
+
+Currently detects:
+- **Mass Assignment** (Direct `req.body` assignment)
+- **SQL Injection Patterns** (Basic detection)
+- **XSS Vulnerabilities** (Inline script detection)
+- **Hardcoded Secrets** (API keys, passwords)
+
+*More vulnerabilities being added regularly!*
+
+## ⚙️ Configuration
+
+### Environment Variables
+
+| Variable | Description | Default |
+| :--- | :--- | :--- |
+| `OPENROUTER_API_KEY` | Your OpenRouter API key | *Required* |
+| `OPENROUTER_MODEL` | Preferred AI model | `deepseek` |
+| `SERVER_PORT` | Server port | `8080` |
+
+### Model Selection
+
+Choose from these optimized AI models:
+
+```bash
+# Use Grok model
+export OPENROUTER_MODEL='x-ai/grok-code-fast-1'
+
+# Or specify per request
+curl -X POST ... -d '{"model": "qwen", ...}'
+```
+
+## 🏗️ Project Structure
+
+```
+sentinel-ai/backend/
+├── cmd/
+│   └── server/
+│       └── main.go          # Application entry point
+├── internal/
+│   ├── api/
+│   │   └── openrouter/      # OpenRouter API client
+│   ├── ai/                  # AI service layer
+│   ├── config/              # Configuration management
+│   ├── scanner/             # Security scanner engine
+│   ├── server/              # HTTP server logic
+│   └── types/               # Shared data structures
+├── go.mod
+└── README.md
+```
+
+## 🔮 Roadmap
+
+- [ ] **VSCode Extension** - Integrate with IDE
+- [ ] **CLI Tool** - Command-line interface
+- [ ] **More Security Rules** - Expand vulnerability detection
+- [ ] **AST-based Analysis** - More accurate parsing
+- [ ] **Custom Rules Engine** - User-defined security rules
+- [ ] **Dashboard** - Web interface for team management
+- [ ] **CI/CD Integration** - GitHub Actions, GitLab CI
+
+## 🤝 Contributing
+
+We welcome contributions! Please feel free to:
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 🙏 Acknowledgments
+
+- [OpenRouter](https://openrouter.ai/) for providing access to multiple AI models
+- [Gin Web Framework](https://gin-gonic.com/) for the excellent HTTP framework
+- The Go community for amazing tools and libraries
+
+## 📞 Support
+
+If you have any questions or need help, please:
+
+1. Check the [Issues](https://github.com/JawherKl/sentinel-ai/issues) page
+2. Create a new issue if your problem isn't already addressed
+3. Join our discussions for community support
+
+---
+
+**Sentinel AI** - Making secure coding accessible to every developer. 🚀
+
+*Built with ❤️ using Go and OpenRouter AI*
 ```

@@ -35,7 +35,8 @@ type AnalysisResponse struct {
 
 // Add new type for health response
 type HealthResponse struct {
-	Status    string   `json:"status"`
-	Model     string   `json:"model"`
+	Status          string   `json:"status"`
+	Model           string   `json:"model"`
+	AIConnection    string   `json:"ai_connection,omitempty"`
 	AvailableModels []string `json:"available_models,omitempty"`
 }
