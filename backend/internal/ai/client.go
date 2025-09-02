@@ -12,10 +12,15 @@ import (
 type Client struct {
 	config      *config.Config
 	apiClient   *openrouter.Client
+	cache       *ExplanationCache
 }
 
 // NewClient creates a new AI client
 func NewClient(cfg *config.Config) *Client {
+	// Debug: Check if config has API key
+	fmt.Printf("DEBUG: AI Client Config - API Key present: %t\n", cfg.OpenRouterAPIKey != "")
+	fmt.Printf("DEBUG: AI Client Config - Model: %s\n", cfg.PreferredModel)
+	
 	apiConfig := &openrouter.Config{
 		APIKey:         cfg.OpenRouterAPIKey,
 		DefaultModel:   cfg.PreferredModel,
@@ -26,6 +31,7 @@ func NewClient(cfg *config.Config) *Client {
 	return &Client{
 		config:    cfg,
 		apiClient: openrouter.NewClient(apiConfig),
+		cache:     GetGlobalCache(),
 	}
 }
 
@@ -33,6 +39,13 @@ func NewClient(cfg *config.Config) *Client {
 func (c *Client) GetExplanation(vuln types.Vulnerability, originalCode, language, modelOverride string) (string, string, error) {
 	prompt := c.createSecurityPrompt(vuln, originalCode, language)
 	
+	// Generate cache key
+	cacheKey := c.cache.GenerateKey(vuln, originalCode, language)
+
+	// Check cache first
+	if cached, found := c.cache.Get(cacheKey); found {
+		return cached.Explanation, cached.ModelUsed, nil
+	}
 	// Use override model if provided, otherwise use configured model
 	modelToUse := c.config.PreferredModel
 	if modelOverride != "" {
@@ -65,6 +78,9 @@ func (c *Client) GetExplanation(vuln types.Vulnerability, originalCode, language
 	if len(response.Choices) == 0 {
 		return "", modelToUse, fmt.Errorf("no response from AI model %s", modelToUse)
 	}
+
+	// Cache the result
+	c.cache.Set(cacheKey, response.Choices[0].Message.Content, modelToUse)
 
 	return response.Choices[0].Message.Content, modelToUse, nil
 }
@@ -102,4 +118,22 @@ func (c *Client) HealthCheck() error {
 // GetModelInfo returns information about the current model
 func (c *Client) GetModelInfo() string {
 	return c.config.GetSimpleModelName()
+}
+
+func (c *Client) GetMultipleExplanations(vulnerabilities []types.Vulnerability, originalCode, language, modelOverride string) (map[string]string, string, error) {
+	explanations := make(map[string]string)
+	var lastModelUsed string
+	
+	for _, vuln := range vulnerabilities {
+		explanation, modelUsed, err := c.GetExplanation(vuln, originalCode, language, modelOverride)
+		if err != nil {
+			explanations[vuln.GetID()] = fmt.Sprintf("Error getting explanation: %v", err)
+			continue
+		}
+		
+		explanations[vuln.GetID()] = explanation
+		lastModelUsed = modelUsed
+	}
+	
+	return explanations, lastModelUsed, nil
 }

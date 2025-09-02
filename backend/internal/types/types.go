@@ -1,5 +1,7 @@
 package types
-
+import (
+	"fmt"
+)
 // AnalysisRequest is what the VSCode extension sends to the backend
 type AnalysisRequest struct {
     Code     string `json:"code"`
@@ -27,10 +29,10 @@ type AIExplanationRequest struct {
 
 // AnalysisResponse is what the backend sends back to the VSCode extension
 type AnalysisResponse struct {
-    Vulnerabilities []Vulnerability `json:"vulnerabilities,omitempty"`
-    Explanation     string          `json:"explanation,omitempty"` // AI-generated fix/explanation
-    Error           string          `json:"error,omitempty"`
-    ModelUsed       string          `json:"model_used,omitempty"` // Add which model was used
+	Vulnerabilities []Vulnerability        `json:"vulnerabilities,omitempty"`
+	Explanations    map[string]string      `json:"explanations,omitempty"` // vulnerability ID -> explanation
+	ModelUsed       string                 `json:"model_used,omitempty"`
+	Error           string                 `json:"error,omitempty"`
 }
 
 // Add new type for health response
@@ -39,4 +41,8 @@ type HealthResponse struct {
 	Model           string   `json:"model"`
 	AIConnection    string   `json:"ai_connection,omitempty"`
 	AvailableModels []string `json:"available_models,omitempty"`
+}
+
+func (v *Vulnerability) GetID() string {
+	return fmt.Sprintf("%s-%d-%d", v.RuleID, v.Line, v.Column)
 }

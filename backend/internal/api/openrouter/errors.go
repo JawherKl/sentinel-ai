@@ -1,11 +1,15 @@
 package openrouter
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 type APIErrorResponse struct {
 	StatusCode int
 	Message    string
 	Details    string
+	Retryable  bool
 }
 
 func (e *APIErrorResponse) Error() string {
@@ -13,11 +17,11 @@ func (e *APIErrorResponse) Error() string {
 }
 
 type RateLimitError struct {
-	RetryAfter string
+	RetryAfter time.Duration
 }
 
 func (e *RateLimitError) Error() string {
-	return fmt.Sprintf("Rate limit exceeded. Retry after: %s", e.RetryAfter)
+	return fmt.Sprintf("Rate limit exceeded. Retry after: %v", e.RetryAfter)
 }
 
 type TimeoutError struct {
@@ -26,4 +30,25 @@ type TimeoutError struct {
 
 func (e *TimeoutError) Error() string {
 	return fmt.Sprintf("Operation timed out: %s", e.Operation)
+}
+
+type CircuitBreakerError struct {
+	Operation string
+}
+
+func (e *CircuitBreakerError) Error() string {
+	return fmt.Sprintf("Circuit breaker open for operation: %s", e.Operation)
+}
+
+func IsRetryableError(err error) bool {
+	switch err.(type) {
+	case *RateLimitError:
+		return true
+	case *TimeoutError:
+		return true
+	case *APIErrorResponse:
+		return err.(*APIErrorResponse).Retryable
+	default:
+		return false
+	}
 }

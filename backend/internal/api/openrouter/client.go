@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/rand"
 	"net/http"
 	"time"
+	"context"
 )
 
 const (
@@ -19,10 +21,20 @@ const (
 type Client struct {
 	config     *Config
 	httpClient *http.Client
+	limiter    *RateLimiter
 }
 
-// NewClient creates a new OpenRouter API client
 func NewClient(cfg *Config) *Client {
+	// Debug: Check API config
+	fmt.Printf("DEBUG: OpenRouter Client Config - API Key: %s\n", 
+		func() string {
+			if cfg.APIKey == "" {
+				return "EMPTY!"
+			}
+			return "SET (" + cfg.APIKey[:4] + "...)"
+		}())
+	fmt.Printf("DEBUG: OpenRouter Client Config - Model: %s\n", cfg.DefaultModel)
+	
 	if cfg.TimeoutSeconds == 0 {
 		cfg.TimeoutSeconds = int(defaultTimeout.Seconds())
 	}
@@ -31,10 +43,11 @@ func NewClient(cfg *Config) *Client {
 	}
 
 	return &Client{
-		config: cfg,
+		config:     cfg,
 		httpClient: &http.Client{
 			Timeout: time.Duration(cfg.TimeoutSeconds) * time.Second,
 		},
+		limiter: GetGlobalRateLimiter(),
 	}
 }
 
@@ -50,10 +63,15 @@ func (c *Client) ChatCompletion(request *ChatCompletionRequest) (*ChatCompletion
 	var response *ChatCompletionResponse
 	var lastError error
 
-	// Retry logic
+	// Enhanced retry logic with exponential backoff and jitter
 	for attempt := 0; attempt < c.config.MaxRetries; attempt++ {
 		if attempt > 0 {
-			time.Sleep(time.Duration(attempt*500) * time.Millisecond) // Exponential backoff
+			// Exponential backoff with jitter: 1s, 2s, 4s, etc. ± random jitter
+			backoff := time.Duration(1<<uint(attempt)) * time.Second
+			jitter := time.Duration(rand.Int63n(500)) * time.Millisecond // ±500ms jitter
+			sleepTime := backoff + jitter
+			
+			time.Sleep(sleepTime)
 		}
 
 		response, lastError = c.makeRequest(endpoint, jsonData)
@@ -62,34 +80,64 @@ func (c *Client) ChatCompletion(request *ChatCompletionRequest) (*ChatCompletion
 		}
 
 		// Check if error is retryable
-		if apiErr, ok := lastError.(*APIErrorResponse); ok {
-			if apiErr.StatusCode == 429 { // Rate limit
-				return nil, &RateLimitError{RetryAfter: "60s"}
-			}
-			if apiErr.StatusCode >= 400 && apiErr.StatusCode < 500 {
-				break // Client errors are not retryable
-			}
+		if !IsRetryableError(lastError) {
+			break // Non-retryable error, break early
+		}
+
+		// Handle rate limiting specifically
+		if rateLimitErr, ok := lastError.(*RateLimitError); ok {
+			time.Sleep(rateLimitErr.RetryAfter)
+			continue
 		}
 	}
 
-	return nil, lastError
+	return nil, fmt.Errorf("failed after %d attempts: %w", c.config.MaxRetries, lastError)
 }
 
 // makeRequest performs the actual HTTP request
 func (c *Client) makeRequest(endpoint string, jsonData []byte) (*ChatCompletionResponse, error) {
+	// Wait for rate limiter
+	c.limiter.Wait()
+
+	// Debug: Check if API key is present
+	if c.config.APIKey == "" {
+		return nil, fmt.Errorf("API key is empty")
+	}
+	
+	// Debug: Log the API key (masked for security)
+	maskedKey := ""
+	if len(c.config.APIKey) > 8 {
+		maskedKey = c.config.APIKey[:4] + "..." + c.config.APIKey[len(c.config.APIKey)-4:]
+	}
+	fmt.Printf("DEBUG: Using API key: %s\n", maskedKey)
+	
 	req, err := http.NewRequest("POST", endpoint, bytes.NewBuffer(jsonData))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 
+	// Debug: Log the headers being set
+	fmt.Printf("DEBUG: Setting Authorization header with API key\n")
+	
 	req.Header.Set("Authorization", "Bearer "+c.config.APIKey)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("HTTP-Referer", "https://github.com/JawherKl/sentinel-ai")
 	req.Header.Set("X-Title", "Sentinel AI Security Scanner")
 
+	// Debug: Log the full request
+	fmt.Printf("DEBUG: Sending request to: %s\n", endpoint)
+	fmt.Printf("DEBUG: Headers: %+v\n", req.Header)
+
+	ctx, cancel := context.WithTimeout(context.Background(), c.httpClient.Timeout)
+	defer cancel()
+	req = req.WithContext(ctx)
+
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return nil, &TimeoutError{Operation: "HTTP request"}
+		if ctx.Err() == context.DeadlineExceeded {
+			return nil, &TimeoutError{Operation: "HTTP request"}
+		}
+		return nil, fmt.Errorf("HTTP request failed: %w", err)
 	}
 	defer resp.Body.Close()
 
@@ -98,36 +146,59 @@ func (c *Client) makeRequest(endpoint string, jsonData []byte) (*ChatCompletionR
 		return nil, fmt.Errorf("failed to read response body: %w", err)
 	}
 
-	if resp.StatusCode != http.StatusOK {
-		var apiErr APIError
-		if json.Unmarshal(bodyBytes, &apiErr) == nil && apiErr.Error.Message != "" {
+	// Classify HTTP errors
+	switch resp.StatusCode {
+	case http.StatusOK:
+		// Process successful response
+		var response ChatCompletionResponse
+		if err := json.Unmarshal(bodyBytes, &response); err != nil {
+			return nil, fmt.Errorf("failed to parse response JSON: %w", err)
+		}
+
+		if len(response.Choices) == 0 || response.Choices[0].Message.Content == "" {
 			return nil, &APIErrorResponse{
-				StatusCode: resp.StatusCode,
-				Message:    apiErr.Error.Message,
-				Details:    apiErr.Error.Type,
+				StatusCode: http.StatusOK,
+				Message:    "No content returned from AI model",
+				Details:    response.Model,
+				Retryable:  false,
 			}
 		}
+
+		return &response, nil
+
+	case http.StatusTooManyRequests:
+		retryAfter := time.Duration(60) * time.Second // Default 60 seconds
+		if retryHeader := resp.Header.Get("Retry-After"); retryHeader != "" {
+			if seconds, err := time.ParseDuration(retryHeader + "s"); err == nil {
+				retryAfter = seconds
+			}
+		}
+		return nil, &RateLimitError{RetryAfter: retryAfter}
+
+	case http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden:
 		return nil, &APIErrorResponse{
 			StatusCode: resp.StatusCode,
-			Message:    "Unknown error",
+			Message:    "Client error - check your API key and parameters",
 			Details:    string(bodyBytes),
+			Retryable:  false,
 		}
-	}
 
-	var response ChatCompletionResponse
-	if err := json.Unmarshal(bodyBytes, &response); err != nil {
-		return nil, fmt.Errorf("failed to parse response JSON: %w", err)
-	}
-
-	if len(response.Choices) == 0 || response.Choices[0].Message.Content == "" {
+	case http.StatusInternalServerError, http.StatusBadGateway, http.StatusServiceUnavailable:
 		return nil, &APIErrorResponse{
-			StatusCode: http.StatusOK,
-			Message:    "No content returned from AI model",
-			Details:    response.Model,
+			StatusCode: resp.StatusCode,
+			Message:    "Server error - retry may succeed",
+			Details:    string(bodyBytes),
+			Retryable:  true,
+		}
+
+	default:
+		return nil, &APIErrorResponse{
+			StatusCode: resp.StatusCode,
+			Message:    "Unexpected error",
+			Details:    string(bodyBytes),
+			Retryable:  resp.StatusCode >= 500, // Retry server errors
 		}
 	}
-
-	return &response, nil
 }
 
 // CreateChatRequest creates a properly formatted chat completion request

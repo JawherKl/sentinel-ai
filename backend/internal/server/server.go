@@ -92,20 +92,19 @@ func (s *Server) handleAnalysis(c *gin.Context) {
 
 	vulnerabilities := s.scanner.Scan(req.Code, req.Language)
 	
-	var explanation string
+	var explanations map[string]string
 	var modelUsed string
 	var aiError error
 
 	if len(vulnerabilities) > 0 {
-		explanation, modelUsed, aiError = s.aiClient.GetExplanation(
-			vulnerabilities[0], 
+		explanations, modelUsed, aiError = s.aiClient.GetMultipleExplanations(
+			vulnerabilities, 
 			req.Code, 
 			req.Language,
 			req.Model,
 		)
 		if aiError != nil {
-			log.Printf("AI service error: %v", aiError)
-			explanation = "Could not generate AI explanation: " + aiError.Error()
+			log.Printf("AI service error for some vulnerabilities: %v", aiError)
 		}
 	}
 
@@ -123,7 +122,7 @@ func (s *Server) handleAnalysis(c *gin.Context) {
 
 	response := types.AnalysisResponse{
 		Vulnerabilities: vulnerabilities,
-		Explanation:     explanation,
+		Explanations:    explanations,
 		ModelUsed:       simpleModelName,
 	}
 

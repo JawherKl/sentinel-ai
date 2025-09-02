@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 	"log"
+	"strconv"
 	
 	"github.com/joho/godotenv"
 )
@@ -20,6 +21,8 @@ var ModelMapping = map[string]string{
 type Config struct {
 	OpenRouterAPIKey string
 	PreferredModel   string
+	CacheTTLHours    int        // New: Cache time-to-live in hours
+	RateLimitRPM     int        // New: Rate limit requests per minute
 }
 
 func Load() (*Config, error) {
@@ -38,6 +41,22 @@ func Load() (*Config, error) {
 		model = "deepseek/deepseek-chat-v3.1"
 	}
 
+	// Default cache TTL (24 hours)
+	cacheTTL := 24
+	if ttlStr := os.Getenv("CACHE_TTL_HOURS"); ttlStr != "" {
+		if ttl, err := strconv.Atoi(ttlStr); err == nil {
+			cacheTTL = ttl
+		}
+	}
+	
+	// Default rate limit (60 requests per minute)
+	rateLimit := 60
+	if limitStr := os.Getenv("RATE_LIMIT_RPM"); limitStr != "" {
+		if limit, err := strconv.Atoi(limitStr); err == nil {
+			rateLimit = limit
+		}
+	}
+
 	// Resolve simple name to full model identifier
 	fullModel, exists := ModelMapping[model]
 	if !exists {
@@ -48,6 +67,8 @@ func Load() (*Config, error) {
 	return &Config{
 		OpenRouterAPIKey: apiKey,
 		PreferredModel:   fullModel,
+		CacheTTLHours:    cacheTTL,
+		RateLimitRPM:     rateLimit,
 	}, nil
 }
 
