@@ -56,9 +56,16 @@ func (s *Server) sendJSON(c *gin.Context, status int, obj interface{}) {
 }
 
 func (s *Server) handleHealth(c *gin.Context) {
+	// Test AI connection
+	aiStatus := "connected"
+	if err := s.aiClient.HealthCheck(); err != nil {
+		aiStatus = "disconnected: " + err.Error()
+	}
+
 	response := types.HealthResponse{
 		Status:          "ok",
 		Model:           s.Config.GetSimpleModelName(),
+		AIConnection:    aiStatus,
 		AvailableModels: config.GetAvailableModels(),
 	}
 	s.sendJSON(c, http.StatusOK, response)

@@ -1,57 +1,32 @@
 package ai
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
-	"time"
 
+	"github.com/JawherKl/backend/internal/api/openrouter"
 	"github.com/JawherKl/backend/internal/config"
 	"github.com/JawherKl/backend/internal/types"
 )
 
-// Client manages communication with OpenRouter API
+// Client manages AI operations using the OpenRouter API
 type Client struct {
-	config     *config.Config
-	httpClient *http.Client
+	config      *config.Config
+	apiClient   *openrouter.Client
 }
 
 // NewClient creates a new AI client
 func NewClient(cfg *config.Config) *Client {
-	return &Client{
-		config: cfg,
-		httpClient: &http.Client{
-			Timeout: 30 * time.Second,
-		},
+	apiConfig := &openrouter.Config{
+		APIKey:         cfg.OpenRouterAPIKey,
+		DefaultModel:   cfg.PreferredModel,
+		TimeoutSeconds: 30,
+		MaxRetries:     3,
 	}
-}
 
-// OpenRouterRequest matches OpenRouter API specification
-type OpenRouterRequest struct {
-	Model       string    `json:"model"`
-	Messages    []Message `json:"messages"`
-	MaxTokens   int       `json:"max_tokens,omitempty"`
-	Temperature float64   `json:"temperature,omitempty"`
-}
-
-type Message struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
-}
-
-// OpenRouterResponse handles API response
-type OpenRouterResponse struct {
-	Choices []struct {
-		Message struct {
-			Content string `json:"content"`
-		} `json:"message"`
-	} `json:"choices"`
-	Error struct {
-		Message string `json:"message"`
-	} `json:"error"`
-	Model string `json:"model"`
+	return &Client{
+		config:    cfg,
+		apiClient: openrouter.NewClient(apiConfig),
+	}
 }
 
 // GetExplanation sends vulnerability to OpenRouter for AI explanation
@@ -64,12 +39,34 @@ func (c *Client) GetExplanation(vuln types.Vulnerability, originalCode, language
 		if fullModel, exists := config.ModelMapping[modelOverride]; exists {
 			modelToUse = fullModel
 		} else {
-			modelToUse = modelOverride // Allow direct model IDs too
+			modelToUse = modelOverride
 		}
 	}
 	
-	content, err := c.queryOpenRouter(prompt, modelToUse)
-	return content, modelToUse, err
+	// Create messages for the API
+	messages := []openrouter.Message{
+		{
+			Role:    "system",
+			Content: "You are a helpful security-focused programming assistant.",
+		},
+		{
+			Role:    "user",
+			Content: prompt,
+		},
+	}
+
+	// Use the new API client
+	request := c.apiClient.CreateChatRequest(modelToUse, messages)
+	response, err := c.apiClient.ChatCompletion(request)
+	if err != nil {
+		return "", modelToUse, fmt.Errorf("API request failed: %w", err)
+	}
+
+	if len(response.Choices) == 0 {
+		return "", modelToUse, fmt.Errorf("no response from AI model %s", modelToUse)
+	}
+
+	return response.Choices[0].Message.Content, modelToUse, nil
 }
 
 // createSecurityPrompt crafts detailed prompt for AI
@@ -95,70 +92,14 @@ Format your response clearly for a developer.`,
 		vuln.RuleID, vuln.Title, vuln.Description, vuln.Severity, language, code)
 }
 
-// queryOpenRouter handles actual API call to OpenRouter
-func (c *Client) queryOpenRouter(prompt string, model string) (string, error) {
-	reqBody := OpenRouterRequest{
-		Model: model,
-		Messages: []Message{
-			{
-				Role:    "system",
-				Content: "You are a helpful security-focused programming assistant.",
-			},
-			{
-				Role:    "user",
-				Content: prompt,
-			},
-		},
-		MaxTokens:   1000,
-		Temperature: 0.3,
-	}
+// HealthCheck verifies the AI API is accessible
+func (c *Client) HealthCheck() error {
+	testPrompt := "Hello, are you working?"
+	_, err := c.apiClient.SimpleCompletion(testPrompt, c.config.PreferredModel)
+	return err
+}
 
-	jsonData, err := json.Marshal(reqBody)
-	if err != nil {
-		return "", fmt.Errorf("failed to marshal request: %w", err)
-	}
-
-	req, err := http.NewRequest(
-		"POST", 
-		"https://openrouter.ai/api/v1/chat/completions", 
-		bytes.NewBuffer(jsonData),
-	)
-	if err != nil {
-		return "", fmt.Errorf("failed to create request: %w", err)
-	}
-
-	req.Header.Set("Authorization", "Bearer "+c.config.OpenRouterAPIKey)
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("HTTP-Referer", "https://github.com/JawherKl/sentinel-ai")
-	req.Header.Set("X-Title", "Sentinel AI Security Scanner")
-
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("HTTP request failed: %w", err)
-	}
-	defer resp.Body.Close()
-
-	bodyBytes, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", fmt.Errorf("failed to read response body: %w", err)
-	}
-
-	if resp.StatusCode != http.StatusOK {
-		var errResp OpenRouterResponse
-		if json.Unmarshal(bodyBytes, &errResp) == nil && errResp.Error.Message != "" {
-			return "", fmt.Errorf("OpenRouter API error (%d): %s", resp.StatusCode, errResp.Error.Message)
-		}
-		return "", fmt.Errorf("OpenRouter API error (%d): %s", resp.StatusCode, string(bodyBytes))
-	}
-
-	var result OpenRouterResponse
-	if err := json.Unmarshal(bodyBytes, &result); err != nil {
-		return "", fmt.Errorf("failed to parse response JSON: %w", err)
-	}
-
-	if len(result.Choices) == 0 || result.Choices[0].Message.Content == "" {
-		return "", fmt.Errorf("no content returned from AI model %s", result.Model)
-	}
-
-	return result.Choices[0].Message.Content, nil
+// GetModelInfo returns information about the current model
+func (c *Client) GetModelInfo() string {
+	return c.config.GetSimpleModelName()
 }
