@@ -214,4 +214,3 @@ If you have any questions or need help, please:
 **Sentinel AI** - Making secure coding accessible to every developer. 🚀
 
 *Built with ❤️ using Go and OpenRouter AI*
-```
