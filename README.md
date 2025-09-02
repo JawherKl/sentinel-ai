@@ -6,7 +6,7 @@
 ![Forks](https://img.shields.io/github/forks/JawherKl/sentinel-ai)
 ![Stars](https://img.shields.io/github/stars/JawherKl/sentinel-ai)
 
-![Gateway Banner](https://github.com/JawherKl/sentinel-ai/blob/main/sentinal-ai.png)
+![Sentinel AI](https://github.com/JawherKl/sentinel-ai/blob/main/sentinal-ai.png)
 
 ### The AI-Powered Security Assistant for Developers
 
