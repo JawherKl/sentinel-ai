@@ -26,7 +26,6 @@ func NewScanner() *Scanner {
 
 // loadRules defines our initial set of security rules
 func (s *Scanner) loadRules() {
-    // Rule for detecting direct `req.body` assignment in JavaScript/TypeScript
     massAssignmentRule := Rule{
         ID:          "MASS_ASSIGNMENT_JS",
         Title:       "Potential Mass Assignment",

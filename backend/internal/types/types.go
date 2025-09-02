@@ -5,6 +5,7 @@ type AnalysisRequest struct {
     Code     string `json:"code"`
     Language string `json:"language"` // e.g., "go", "javascript", "python"
     FilePath string `json:"file_path"` // Helps determine context
+	Model    string `json:"model,omitempty"` // Add optional model field
 }
 
 // Vulnerability represents a single security issue found
@@ -29,4 +30,12 @@ type AnalysisResponse struct {
     Vulnerabilities []Vulnerability `json:"vulnerabilities,omitempty"`
     Explanation     string          `json:"explanation,omitempty"` // AI-generated fix/explanation
     Error           string          `json:"error,omitempty"`
+    ModelUsed       string          `json:"model_used,omitempty"` // Add which model was used
+}
+
+// Add new type for health response
+type HealthResponse struct {
+	Status    string   `json:"status"`
+	Model     string   `json:"model"`
+	AvailableModels []string `json:"available_models,omitempty"`
 }

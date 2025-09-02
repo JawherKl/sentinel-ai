@@ -9,6 +9,14 @@ import (
 	"github.com/joho/godotenv"
 )
 
+var ModelMapping = map[string]string{
+	"deepseek": "deepseek/deepseek-chat-v3.1",
+	"grok":     "x-ai/grok-code-fast-1",
+	"qwen":     "qwen/qwen3-coder",
+	"glm":      "z-ai/glm-4.5-air",
+}
+
+
 type Config struct {
 	OpenRouterAPIKey string
 	PreferredModel   string
@@ -30,10 +38,28 @@ func Load() (*Config, error) {
 		model = "deepseek/deepseek-chat-v3.1"
 	}
 
+	// Resolve simple name to full model identifier
+	fullModel, exists := ModelMapping[model]
+	if !exists {
+		// If it's not a simple name, use it as-is (could be a full model ID)
+		fullModel = model
+	}
+
 	return &Config{
 		OpenRouterAPIKey: apiKey,
-		PreferredModel:   model,
+		PreferredModel:   fullModel,
 	}, nil
+}
+
+// GetSimpleModelName returns the simple name for the current model
+func (c *Config) GetSimpleModelName() string {
+	for simpleName, fullName := range ModelMapping {
+		if fullName == c.PreferredModel {
+			return simpleName
+		}
+	}
+	// If not found in mapping, return the full name
+	return c.PreferredModel
 }
 
 func (c *Config) GetModelDisplayName() string {
@@ -42,4 +68,13 @@ func (c *Config) GetModelDisplayName() string {
 		return parts[1]
 	}
 	return c.PreferredModel
+}
+
+// GetAvailableModels returns list of available simple model names
+func GetAvailableModels() []string {
+	models := make([]string, 0, len(ModelMapping))
+	for model := range ModelMapping {
+		models = append(models, model)
+	}
+	return models
 }

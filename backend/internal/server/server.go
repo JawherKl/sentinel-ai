@@ -15,7 +15,7 @@ type Server struct {
 	router   *gin.Engine
 	scanner  *scanner.Scanner
 	aiClient *ai.Client
-	Config   *config.Config // Changed to exported (uppercase)
+	Config   *config.Config
 }
 
 func NewServer() (*Server, error) {
@@ -32,31 +32,52 @@ func NewServer() (*Server, error) {
 		router:   r,
 		scanner:  scanner,
 		aiClient: aiClient,
-		Config:   cfg, // Match the uppercase field name
+		Config:   cfg,
 	}
 
 	s.setupRoutes()
 	return s, nil
 }
 
-// setupRoutes defines all HTTP routes
 func (s *Server) setupRoutes() {
 	s.router.GET("/health", s.handleHealth)
 	s.router.POST("/analyze", s.handleAnalysis)
+	s.router.GET("/models", s.handleGetModels)
+}
+
+// Helper function to choose between JSON and IndentedJSON
+func (s *Server) sendJSON(c *gin.Context, status int, obj interface{}) {
+	// Check for pretty parameter in query string or Accept header
+	if c.Query("pretty") == "true" {
+		c.IndentedJSON(status, obj)
+	} else {
+		c.JSON(status, obj)
+	}
 }
 
 func (s *Server) handleHealth(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{
-		"status": "ok",
-		"model":  s.Config.GetModelDisplayName(), // Use the exported Config field
-	})
+	response := types.HealthResponse{
+		Status:          "ok",
+		Model:           s.Config.GetSimpleModelName(),
+		AvailableModels: config.GetAvailableModels(),
+	}
+	s.sendJSON(c, http.StatusOK, response)
+}
+
+func (s *Server) handleGetModels(c *gin.Context) {
+	response := gin.H{
+		"available_models": config.GetAvailableModels(),
+		"default_model":    s.Config.GetSimpleModelName(),
+		"model_details":    config.ModelMapping,
+	}
+	s.sendJSON(c, http.StatusOK, response)
 }
 
 func (s *Server) handleAnalysis(c *gin.Context) {
 	var req types.AnalysisRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, types.AnalysisResponse{
+		s.sendJSON(c, http.StatusBadRequest, types.AnalysisResponse{
 			Error: "Invalid request payload: " + err.Error(),
 		})
 		return
@@ -65,13 +86,15 @@ func (s *Server) handleAnalysis(c *gin.Context) {
 	vulnerabilities := s.scanner.Scan(req.Code, req.Language)
 	
 	var explanation string
+	var modelUsed string
 	var aiError error
 
 	if len(vulnerabilities) > 0 {
-		explanation, aiError = s.aiClient.GetExplanation(
+		explanation, modelUsed, aiError = s.aiClient.GetExplanation(
 			vulnerabilities[0], 
 			req.Code, 
 			req.Language,
+			req.Model,
 		)
 		if aiError != nil {
 			log.Printf("AI service error: %v", aiError)
@@ -79,10 +102,25 @@ func (s *Server) handleAnalysis(c *gin.Context) {
 		}
 	}
 
-	c.JSON(http.StatusOK, types.AnalysisResponse{
+	if modelUsed == "" {
+		modelUsed = s.Config.PreferredModel
+	}
+
+	simpleModelName := s.Config.GetSimpleModelName()
+	for simpleName, fullName := range config.ModelMapping {
+		if fullName == modelUsed {
+			simpleModelName = simpleName
+			break
+		}
+	}
+
+	response := types.AnalysisResponse{
 		Vulnerabilities: vulnerabilities,
 		Explanation:     explanation,
-	})
+		ModelUsed:       simpleModelName,
+	}
+
+	s.sendJSON(c, http.StatusOK, response)
 }
 
 func (s *Server) Run(address string) error {

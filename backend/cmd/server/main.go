@@ -12,10 +12,10 @@ func main() {
 		log.Fatalf("Failed to start server: %v", err)
 	}
 
-	log.Printf("Starting Sentinel AI backend on :3080")
+	log.Printf("Starting Sentinel AI backend on :8080")
 	log.Printf("Using AI model: %s", s.Config.GetModelDisplayName()) // Now s.Config is accessible
 	
-	if err := s.Run(":3080"); err != nil {
+	if err := s.Run(":8080"); err != nil {
 		log.Fatalf("Server failed: %v", err)
 	}
 }
