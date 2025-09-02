@@ -50,3 +50,14 @@ A VSCode extension and CLI tools that uses AI to not only help you write code bu
 *   **CI/CD:** GitHub Actions to automatically test and release new versions of the VSCode extension.
 *   **Packaging:** The backend can be distributed as a Docker container.
 *   **Configuration:** Allow users to point the extension to their own self-hosted backend..
+
+
+```bash
+curl -X POST http://localhost:3080/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "code": "app.post(\"/user\", (req, res) => {\n  const userData = req.body;\n  db.users.save(userData);\n});",
+    "language": "javascript",
+    "file_path": "app.js"
+  }'
+```

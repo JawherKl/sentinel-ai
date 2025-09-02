@@ -30,10 +30,10 @@ func NewClient(cfg *config.Config) *Client {
 
 // OpenRouterRequest matches OpenRouter API specification
 type OpenRouterRequest struct {
-	Model       string          `json:"model"`
-	Messages    []Message       `json:"messages"`
-	MaxTokens   int             `json:"max_tokens,omitempty"`
-	Temperature float64         `json:"temperature,omitempty"`
+	Model       string    `json:"model"`
+	Messages    []Message `json:"messages"`
+	MaxTokens   int       `json:"max_tokens,omitempty"`
+	Temperature float64   `json:"temperature,omitempty"`
 }
 
 type Message struct {
@@ -55,37 +55,50 @@ type OpenRouterResponse struct {
 }
 
 // GetExplanation sends vulnerability to OpenRouter for AI explanation
-func (c *Client) GetExplanation(vuln types.Vulnerability, originalCode, language string) (string, error) {
+func (c *Client) GetExplanation(vuln types.Vulnerability, originalCode, language, modelOverride string) (string, string, error) {
 	prompt := c.createSecurityPrompt(vuln, originalCode, language)
-	return c.queryOpenRouter(prompt)
+	
+	// Use override model if provided, otherwise use configured model
+	modelToUse := c.config.PreferredModel
+	if modelOverride != "" {
+		if fullModel, exists := config.ModelMapping[modelOverride]; exists {
+			modelToUse = fullModel
+		} else {
+			modelToUse = modelOverride // Allow direct model IDs too
+		}
+	}
+	
+	content, err := c.queryOpenRouter(prompt, modelToUse)
+	return content, modelToUse, err
 }
 
 // createSecurityPrompt crafts detailed prompt for AI
 func (c *Client) createSecurityPrompt(vuln types.Vulnerability, code, language string) string {
-	return fmt.Sprintf(`You are a senior security engineer and programming expert.
-		VULNERABILITY FOUND:
-		- Rule: %s
-		- Title: %s
-		- Description: %s
-		- Severity: %s
-		- Language: %s
+	return fmt.Sprintf(`You are a senior security engineer and programming expert. 
 
-		CODE SNIPPET:
-		%s
+VULNERABILITY FOUND:
+- Rule: %s
+- Title: %s
+- Description: %s
+- Severity: %s
+- Language: %s
 
-		Please provide:
-		1. A simple explanation of why this is a security risk
-		2. A secure code fix or best practice recommendation
-		3. A brief example of how to exploit this vulnerability
+CODE SNIPPET:
+%s
 
-		Format your response clearly for a developer.`, 
+Please provide:
+1. A simple explanation of why this is a security risk
+2. A secure code fix or best practice recommendation
+3. A brief example of how to exploit this vulnerability
+
+Format your response clearly for a developer.`, 
 		vuln.RuleID, vuln.Title, vuln.Description, vuln.Severity, language, code)
 }
 
 // queryOpenRouter handles actual API call to OpenRouter
-func (c *Client) queryOpenRouter(prompt string) (string, error) {
+func (c *Client) queryOpenRouter(prompt string, model string) (string, error) {
 	reqBody := OpenRouterRequest{
-		Model: c.config.PreferredModel,
+		Model: model,
 		Messages: []Message{
 			{
 				Role:    "system",
