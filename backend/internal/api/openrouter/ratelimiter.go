@@ -46,7 +46,7 @@ func (rl *RateLimiter) Allow() bool {
 
 func (rl *RateLimiter) Wait() {
 	for !rl.Allow() {
-		time.Sleep(100 * time.Millisecond) // Wait a bit before retrying
+		time.Sleep(100 * time.Millisecond) // Wait before retrying
 	}
 }
 

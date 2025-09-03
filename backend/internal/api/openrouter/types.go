@@ -1,6 +1,5 @@
 package openrouter
 
-// Request types for OpenRouter API
 type ChatCompletionRequest struct {
 	Model       string    `json:"model"`
 	Messages    []Message `json:"messages"`
@@ -14,7 +13,6 @@ type Message struct {
 	Content string `json:"content"`
 }
 
-// Response types from OpenRouter API
 type ChatCompletionResponse struct {
 	ID      string `json:"id"`
 	Choices []struct {
@@ -40,7 +38,6 @@ type APIError struct {
 	} `json:"error"`
 }
 
-// Client configuration
 type Config struct {
 	APIKey         string
 	DefaultModel   string

@@ -2,11 +2,15 @@ package scanner
 
 import (
     "regexp"
+	"sync"
+
     "github.com/JawherKl/backend/internal/types"
 )
 
 type Scanner struct {
     rules []Rule
+	astScanner *ASTScanner
+	mu         sync.Mutex
 }
 
 type Rule struct {
@@ -19,9 +23,10 @@ type Rule struct {
 }
 
 func NewScanner() *Scanner {
-    s := &Scanner{}
-    s.loadRules()
-    return s
+    return &Scanner{
+		rules:      []Rule{},
+		astScanner: NewASTScanner(),
+	}
 }
 
 // loadRules defines our initial set of security rules
@@ -71,8 +76,17 @@ func (s *Scanner) loadRules() {
 
 // Scan runs all rules against the provided code and returns found vulnerabilities
 func (s *Scanner) Scan(code, language string) []types.Vulnerability {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
     var vulnerabilities []types.Vulnerability
 
+	// Use AST-based scanning first
+	if astVulns, err := s.astScanner.ScanCode(code, language); err == nil {
+		vulnerabilities = append(vulnerabilities, astVulns...)
+	}
+	
+	// Fall back to regex rules for additional detection
     for _, rule := range s.rules {
 		// Skip language-specific rules if they don't match
 		if rule.Language != "" && rule.Language != language {
@@ -95,9 +109,10 @@ func (s *Scanner) Scan(code, language string) []types.Vulnerability {
 			}
 		}
     }
+	
     return vulnerabilities
 }
-// This is a simplified version. For a real tool, you'd need a more robust method.
+
 func getLineAndColumn(code string, index int) (line, column int) {
     line = 1
     column = 1
