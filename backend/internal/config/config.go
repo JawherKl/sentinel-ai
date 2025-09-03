@@ -21,8 +21,8 @@ var ModelMapping = map[string]string{
 type Config struct {
 	OpenRouterAPIKey string
 	PreferredModel   string
-	CacheTTLHours    int        // New: Cache time-to-live in hours
-	RateLimitRPM     int        // New: Rate limit requests per minute
+	CacheTTLHours    int        // Cache time-to-live in hours
+	RateLimitRPM     int        // Rate limit requests per minute
 }
 
 func Load() (*Config, error) {
@@ -60,7 +60,6 @@ func Load() (*Config, error) {
 	// Resolve simple name to full model identifier
 	fullModel, exists := ModelMapping[model]
 	if !exists {
-		// If it's not a simple name, use it as-is (could be a full model ID)
 		fullModel = model
 	}
 
@@ -79,7 +78,7 @@ func (c *Config) GetSimpleModelName() string {
 			return simpleName
 		}
 	}
-	// If not found in mapping, return the full name
+	
 	return c.PreferredModel
 }
 

@@ -2,6 +2,7 @@ package types
 import (
 	"fmt"
 )
+
 // AnalysisRequest is what the VSCode extension sends to the backend
 type AnalysisRequest struct {
     Code     string `json:"code"`
@@ -41,6 +42,12 @@ type HealthResponse struct {
 	Model           string   `json:"model"`
 	AIConnection    string   `json:"ai_connection,omitempty"`
 	AvailableModels []string `json:"available_models,omitempty"`
+}
+
+// Message represents a chat message
+type Message struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
 }
 
 func (v *Vulnerability) GetID() string {
