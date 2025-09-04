@@ -1,0 +1,44 @@
+server:
+  port: 8080
+  timeout: 30
+  cors_allowed_origins:
+    - "https://sentinel-ai-nine.vercel.app"
+    - "http://localhost:3000"
+
+openrouter:
+  api_key: "your-openrouter-api-key" # Or use env var: ${OPENROUTER_API_KEY}
+  default_model: "deepseek/deepseek-chat-v3.1"
+  timeout: 30
+  max_retries: 3
+
+# Enterprise features
+enterprise:
+  enabled: true
+  internal_models: # Support for internal AI models
+    - name: "company-llm"
+      base_url: "https://llm.internal.company.com"
+      api_key: "${INTERNAL_LLM_API_KEY}"
+  
+  auth:
+    require_authentication: true
+    jwt_secret: "${JWT_SECRET}"
+    allowed_api_keys:
+      - "your-internal-api-key-1"
+      - "your-internal-api-key-2"
+
+cache:
+  ttl_hours: 24
+  enabled: true
+  # Redis for distributed caching in production
+  redis_url: "redis://redis:6379"
+
+rate_limit:
+  requests_per_minute: 100
+  enabled: true
+  per_user_limit: 10
+
+logging:
+  level: "info"
+  format: "json"
+  # For production logging to ELK/Splunk
+  file_path: "/var/log/sentinel-ai/app.log"
