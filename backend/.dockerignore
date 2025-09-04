@@ -1,0 +1,11 @@
+.git
+.gitignore
+Dockerfile
+.dockerignore
+bin/
+dist/
+vendor/
+*.log
+.env
+.env.local
+.env.production

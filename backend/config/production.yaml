@@ -1,0 +1,24 @@
+server:
+  port: 8080
+  timeout: 30
+  cors_allowed_origins:
+    - "http://localhost:3000"
+    - "https://sentinel-ai-nine.vercel.app"
+
+openrouter:
+  api_key: "${OPENROUTER_API_KEY}"
+  default_model: "deepseek/deepseek-chat-v3.1"
+  timeout: 30
+  max_retries: 3
+
+cache:
+  ttl_hours: 24
+  enabled: true
+
+rate_limit:
+  requests_per_minute: 60
+  enabled: true
+
+logging:
+  level: "info"
+  format: "json"
