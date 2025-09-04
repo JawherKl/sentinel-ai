@@ -70,11 +70,5 @@ jobs:
         cache: true
 
     - name: Build
-      run: go build -o sentinel-ai ./cmd/server
+      run: go build -o backend ./cmd/server
       working-directory: ././backend
-
-    - name: Upload binary
-      uses: actions/upload-artifact@v4
-      with:
-        name: sentinel-ai-binary
-        path: ././backend
