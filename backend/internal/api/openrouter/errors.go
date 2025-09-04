@@ -41,13 +41,13 @@ func (e *CircuitBreakerError) Error() string {
 }
 
 func IsRetryableError(err error) bool {
-	switch err.(type) {
+	switch e := err.(type) {
 	case *RateLimitError:
 		return true
 	case *TimeoutError:
 		return true
 	case *APIErrorResponse:
-		return err.(*APIErrorResponse).Retryable
+		return e.Retryable
 	default:
 		return false
 	}

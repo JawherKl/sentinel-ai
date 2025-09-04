@@ -9,7 +9,7 @@ import (
 )
 
 func main() {
-	mathrand.Seed(time.Now().UnixNano())
+	mathrand.New(mathrand.NewSource(time.Now().UnixNano()))
 
 	s, err := server.NewServer()
 	if err != nil {

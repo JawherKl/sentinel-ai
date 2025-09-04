@@ -23,10 +23,12 @@ type Rule struct {
 }
 
 func NewScanner() *Scanner {
-    return &Scanner{
+	s := &Scanner{
 		rules:      []Rule{},
 		astScanner: NewASTScanner(),
 	}
+	s.loadRules()
+	return s
 }
 
 // loadRules defines our initial set of security rules
