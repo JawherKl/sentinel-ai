@@ -208,10 +208,3 @@ func (c *Client) makeRequest(endpoint string, jsonData []byte) (*ChatCompletionR
 		}
 	}
 }
-
-// Helper function to generate random session ID
-func generateSessionID() string {
-	bytes := make([]byte, 16)
-	rand.Read(bytes)
-	return hex.EncodeToString(bytes)
-}
