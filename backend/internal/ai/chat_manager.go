@@ -40,8 +40,8 @@ func NewChatManager(ttl time.Duration, aiClient *Client) *ChatManager {
 
 func generateSessionID() string {
 	bytes := make([]byte, 16)
-	_, err := rand.Read(bytes)
-	if err != nil {
+	n, err := rand.Read(bytes)
+	if err != nil || n != len(bytes) {
 		return fmt.Sprintf("%d", time.Now().UnixNano())
 	}
 	return hex.EncodeToString(bytes)

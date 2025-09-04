@@ -2,15 +2,11 @@ package main
 
 import (
 	"log"
-	mathrand "math/rand"
-	"time"
 
 	"github.com/JawherKl/backend/internal/server"
 )
 
 func main() {
-	mathrand.New(mathrand.NewSource(time.Now().UnixNano()))
-
 	s, err := server.NewServer()
 	if err != nil {
 		log.Fatalf("Failed to start server: %v", err)
