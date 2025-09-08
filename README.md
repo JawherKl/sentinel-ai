@@ -290,7 +290,7 @@ If you have any questions or need help:
 *Built with ❤️ using Go and OpenRouter AI*
 
 ---
-
+<!--
 <div align="center">
   
 **⭐ Don't forget to star this repository if you find it helpful! ⭐**
@@ -298,3 +298,4 @@ If you have any questions or need help:
 [![Star History Chart](https://api.star-history.com/svg?repos=JawherKl/sentinel-ai&type=Date)](https://star-history.com/#JawherKl/sentinel-ai&Date)
 
 </div>
+-->
