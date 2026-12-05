@@ -1,9 +1,9 @@
 # 🔍 Sentinel AI
 
-<!--![Repository Size](https://img.shields.io/github/repo-size/JawherKl/sentinel-ai)
+![Repository Size](https://img.shields.io/github/repo-size/JawherKl/sentinel-ai)
 ![Last Commit](https://img.shields.io/github/last-commit/JawherKl/sentinel-ai)
 ![Forks](https://img.shields.io/github/forks/JawherKl/sentinel-ai)
-![Stars](https://img.shields.io/github/stars/JawherKl/sentinel-ai)-->
+![Stars](https://img.shields.io/github/stars/JawherKl/sentinel-ai)
 [![Go Version](https://img.shields.io/badge/Go-1.24%2B-blue.svg)](https://golang.org/)
 [![Gin Framework](https://img.shields.io/badge/Gin-Framework-green.svg)](https://gin-gonic.com/)
 [![OpenRouter AI](https://img.shields.io/badge/OpenRouter-AI-black.svg)](https://openrouter.ai/)
@@ -290,12 +290,9 @@ If you have any questions or need help:
 *Built with ❤️ using Go and OpenRouter AI*
 
 ---
-<!--
+
 <div align="center">
   
 **⭐ Don't forget to star this repository if you find it helpful! ⭐**
 
-[![Star History Chart](https://api.star-history.com/svg?repos=JawherKl/sentinel-ai&type=Date)](https://star-history.com/#JawherKl/sentinel-ai&Date)
-
 </div>
--->
